@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محرر الصور الاحترافي</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: #0f0f1e;
+            color: #fff;
+            overflow: hidden;
+            min-height: 100vh;
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(15, 15, 30, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(100, 100, 255, 0.3);
+            box-shadow: 0 0 30px rgba(100, 100, 255, 0.2);
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #a855f7, #3b82f6, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 15px rgba(168, 85, 247, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.8;
+            margin-bottom: 20px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .upload-section, .filters-section {
+            background: rgba(15, 15, 30, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(100, 100, 255, 0.3);
+            box-shadow: 0 0 30px rgba(100, 100, 255, 0.2);
+        }
+
+        .section-title {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: #a855f7;
+            text-align: center;
+            text-shadow: 0 0 10px rgba(168, 85, 247, 0.4);
+        }
+
+        .upload-area {
+            border: 3px dashed #3b82f6;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .upload-area:hover {
+            border-color: #a855f7;
+            background: rgba(168, 85, 247, 0.15);
+            transform: translateY(-5px);
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            color: #3b82f6;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #a855f7, #3b82f6);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(168, 85, 247, 0.4);
+            font-weight: 600;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(168, 85, 247, 0.6);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .filter-item {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .filter-item:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .filter-item.active {
+            background: linear-gradient(45deg, #a855f7, #3b82f6);
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.5);
+        }
+
+        .filter-name {
+            font-size: 0.9rem;
+            margin-top: 8px;
+            font-weight: 500;
+        }
+
+        .preview-container {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        #preview {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 15px;
+            border: 3px solid rgba(100, 100, 255, 0.3);
+            box-shadow: 0 0 30px rgba(100, 100, 255, 0.3);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-3px);
+        }
+
+        .range-control {
+            margin: 15px 0;
+            width: 100%;
+        }
+
+        .range-control label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #a855f7;
+        }
+
+        .range-control input {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            cursor: pointer;
+        }
+
+        .range-control input::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #a855f7, #3b82f6);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(168, 85, 247, 0.5);
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            margin-top: 40px;
+            background: rgba(15, 15, 30, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(100, 100, 255, 0.3);
+            box-shadow: 0 0 30px rgba(100, 100, 255, 0.2);
+        }
+
+        .developer {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #a855f7;
+            margin-bottom: 10px;
+        }
+
+        .developer span {
+            color: #3b82f6;
+        }
+
+        .glow {
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from {
+                text-shadow: 0 0 5px rgba(168, 85, 247, 0.5), 0 0 10px rgba(168, 85, 247, 0.3);
+            }
+            to {
+                text-shadow: 0 0 15px rgba(168, 85, 247, 0.8), 0 0 25px rgba(168, 85, 247, 0.5), 0 0 35px rgba(168, 85, 247, 0.3);
+            }
+        }
+
+        .floating {
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .pulse {
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    
+    <div class="container">
+        <header>
+            <h1 class="glow">محرر الصور والفيديو</h1>
+            <p class="subtitle">أضف أفضل الفلاتر وقم بتعديل صورك ومقاطع الفيديو باحترافية</p>
+        </header>
+
+        <div class="main-content">
+            <div class="upload-section">
+                <h2 class="section-title">رفع الملف</h2>
+                <div class="upload-area pulse" id="uploadArea">
+                    <div class="upload-icon">📁</div>
+                    <p>انقر لرفع صورة أو فيديو</p>
+                    <input type="file" id="fileInput" accept="image/*,video/*" style="display: none;">
+                </div>
+                <div class="preview-container">
+                    <img id="preview" src="" alt="معاينة الصورة" style="display: none;">
+                    <video id="videoPreview" controls style="display: none; max-width: 100%; max-height: 300px; border-radius: 15px;"></video>
+                </div>
+            </div>
+
+            <div class="filters-section">
+                <h2 class="section-title">الفلاتر</h2>
+                <div class="filter-grid" id="filterGrid">
+                    <div class="filter-item active" data-filter="normal">
+                        <div style="background: #f3f4f6; width: 80px; height: 60px; margin: 0 auto; border-radius: 8px;"></div>
+                        <div class="filter-name">عادي</div>
+                    </div>
+                    <div class="filter-item" data-filter="vintage">
+                        <div style="background: linear-gradient(45deg, #b8860b, #cd853f); width: 80px; height: 60px; margin: 0 auto; border-radius: 8px; opacity: 0.8;"></div>
+                        <div class="filter-name">قديم</div>
+                    </div>
+                    <div class="filter-item" data-filter="neon">
+                        <div style="background: linear-gradient(45deg, #ff00ff, #00ffff); width: 80px; height: 60px; margin: 0 auto; border-radius: 8px;"></div>
+                        <div class="filter-name">نيون</div>
+                    </div>
+                    <div class="filter-item" data-filter="cyberpunk">
+                        <div style="background: linear-gradient(45deg, #ff0080, #00ffff); width: 80px; height: 60px; margin: 0 auto; border-radius: 8px;"></div>
+                        <div class="filter-name">سايبربانك</div>
+                    </div>
+                    <div class="filter-item" data-filter="golden">
+                        <div style="background: linear-gradient(45deg, #ffd700, #daa520); width: 80px; height: 60px; margin: 0 auto; border-radius: 8px;"></div>
+                        <div class="filter-name">ذهبي</div>
+                    </div>
+                    <div class="filter-item" data-filter="purple">
+                        <div style="background: linear-gradient(45deg, #9370db, #8a2be2); width: 80px; height: 60px; margin: 0 auto; border-radius: 8px;"></div>
+                        <div class="filter-name">بنفسجي</div>
+                    </div>
+                    <div class="filter-item" data-filter="blue">
+                        <div style="background: linear-gradient(45deg, #4169e1, #00bfff); width: 80px; height: 60px; margin: 0 auto; border-radius: 8px;"></div>
+                        <div class="filter-name">أزرق</div>
+                    </div>
+                    <div class="filter-item" data-filter="red">
+                        <div style="background: linear-gradient(45deg, #dc143c, #ff4500); width: 80px; height: 60px; margin: 0 auto; border-radius: 8px;"></div>
+                        <div class="filter-name">أحمر</div>
+                    </div>
+                    <div class="filter-item" data-filter="green">
+                        <div style="background: linear-gradient(45deg, #228b22, #32cd32); width: 80px; height: 60px; margin: 0 auto; border-radius: 8px;"></div>
+                        <div class="filter-name">أخضر</div>
+                    </div>
+                    <div class="filter-item" data-filter="pink">
+                        <div style="background: linear-gradient(45deg, #ff69b4, #ff1493); width: 80px; height: 60px; margin: 0 auto; border-radius: 8px;"></div>
+                        <div class="filter-name">وردي</div>
+                    </div>
+                    <div class="filter-item" data-filter="blackWhite">
+                        <div style="background: linear-gradient(45deg, #000, #fff); width: 80px; height: 60px; margin: 0 auto; border-radius: 8px;"></div>
+                        <div class="filter-name">أسود وأبيض</div>
+                    </div>
+                    <div class="filter-item" data-filter="sepia">
+                        <div style="background: #704214; width: 80px; height: 60px; margin: 0 auto; border-radius: 8px; opacity: 0.8;"></div>
+                        <div class="filter-name">سيبيا</div>
+                    </div>
+                </div>
+
+                <div class="range-control">
+                    <label>السطوع: <span id="brightnessValue">100%</span></label>
+                    <input type="range" id="brightness" min="0" max="200" value="100">
+                </div>
+
+                <div class="range-control">
+                    <label>التباين: <span id="contrastValue">100%</span></label>
+                    <input type="range" id="contrast" min="0" max="200" value="100">
+                </div>
+
+                <div class="range-control">
+                    <label>التشبع: <span id="saturationValue">100%</span></label>
+                    <input type="range" id="saturation" min="0" max="200" value="100">
+                </div>
+
+                <div class="range-control">
+                    <label>الضبابية: <span id="blurValue">0px</span></label>
+                    <input type="range" id="blur" min="0" max="20" value="0">
+                </div>
+
+                <div class="controls">
+                    <button class="btn control-btn" id="resetBtn">إعادة تعيين</button>
+                    <button class="btn" id="downloadBtn">تحميل</button>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <div class="developer">المطور: <span>محمد حسن</span></div>
+            <p>تم إنشاء هذا الموقع بأفضل التقنيات الحديثة</p>
+        </footer>
+    </div>
+
+    <script>
+        // Three.js 3D Background
+        const canvasContainer = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        canvasContainer.appendChild(renderer.domElement);
+
+        // Create floating 3D shapes
+        const geometries = [];
+        const materials = [
+            new THREE.MeshPhongMaterial({ color: 0xa855f7, transparent: true, opacity: 0.7 }),
+            new THREE.MeshPhongMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.7 }),
+            new THREE.MeshPhongMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.7 }),
+            new THREE.MeshPhongMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.7 })
+        ];
+
+        for (let i = 0; i < 20; i++) {
+            let geometry, mesh;
+            const rand = Math.random();
+            
+            if (rand < 0.3) {
+                geometry = new THREE.BoxGeometry(
+                    Math.random() * 2 + 0.5,
+                    Math.random() * 2 + 0.5,
+                    Math.random() * 2 + 0.5
+                );
+            } else if (rand < 0.6) {
+                geometry = new THREE.SphereGeometry(Math.random() * 1.5 + 0.3, 16, 16);
+            } else {
+                geometry = new THREE.TorusGeometry(
+                    Math.random() * 1.5 + 0.5,
+                    Math.random() * 0.5 + 0.2,
+                    16, 32
+                );
+            }
+            
+            mesh = new THREE.Mesh(geometry, materials[Math.floor(Math.random() * materials.length)]);
+            mesh.position.set(
+                Math.random() * 40 - 20,
+                Math.random() * 40 - 20,
+                Math.random() * -50 - 10
+            );
+            mesh.rotation.set(
+                Math.random() * Math.PI,
+                Math.random() * Math.PI,
+                Math.random() * Math.PI
+            );
+            mesh.rotationSpeed = {
+                x: Math.random() * 0.02 - 0.01,
+                y: Math.random() * 0.02 - 0.01,
+                z: Math.random() * 0.02 - 0.01
+            };
+            mesh.floatSpeed = Math.random() * 0.02 + 0.01;
+            mesh.floatAmount = Math.random() * 2 + 1;
+            mesh.initialY = mesh.position.y;
+            
+            scene.add(mesh);
+            geometries.push(mesh);
+        }
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0x404040);
+        scene.add(ambientLight);
+
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.5);
+        directionalLight.position.set(1, 1, 1);
+        scene.add(directionalLight);
+
+        const pointLight = new THREE.PointLight(0xa855f7, 1, 100);
+        pointLight.position.set(10, 10, 10);
+        scene.add(pointLight);
+
+        const pointLight2 = new THREE.PointLight(0x3b82f6, 1, 100);
+        pointLight2.position.set(-10, -10, -10);
+        scene.add(pointLight2);
+
+        camera.position.z = 30;
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            geometries.forEach(mesh => {
+                mesh.rotation.x += mesh.rotationSpeed.x;
+                mesh.rotation.y += mesh.rotationSpeed.y;
+                mesh.rotation.z += mesh.rotationSpeed.z;
+                
+                mesh.position.y = mesh.initialY + Math.sin(Date.now() * mesh.floatSpeed) * mesh.floatAmount;
+            });
+            
+            renderer.render(scene, camera);
+        }
+        
+        animate();
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Image/Video Upload and Filter Functionality
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const preview = document.getElementById('preview');
+        const videoPreview = document.getElementById('videoPreview');
+        const filterGrid = document.getElementById('filterGrid');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        
+        const brightnessSlider = document.getElementById('brightness');
+        const contrastSlider = document.getElementById('contrast');
+        const saturationSlider = document.getElementById('saturation');
+        const blurSlider = document.getElementById('blur');
+        
+        const brightnessValue = document.getElementById('brightnessValue');
+        const contrastValue = document.getElementById('contrastValue');
+        const saturationValue = document.getElementById('saturationValue');
+        const blurValue = document.getElementById('blurValue');
+
+        let currentFilter = 'normal';
+        let isVideo = false;
+
+        // Upload functionality
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                if (file.type.startsWith('image/')) {
+                    preview.src = event.target.result;
+                    preview.style.display = 'block';
+                    videoPreview.style.display = 'none';
+                    isVideo = false;
+                } else if (file.type.startsWith('video/')) {
+                    videoPreview.src = event.target.result;
+                    videoPreview.style.display = 'block';
+                    preview.style.display = 'none';
+                    isVideo = true;
+                }
+                
+                // Reset filters
+                resetFilters();
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Filter selection
+        filterGrid.addEventListener('click', (e) => {
+            const filterItem = e.target.closest('.filter-item');
+            if (!filterItem) return;
+
+            // Remove active class from all filters
+            document.querySelectorAll('.filter-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // Add active class to selected filter
+            filterItem.classList.add('active');
+            currentFilter = filterItem.dataset.filter;
+            
+            applyFilters();
+        });
+
+        // Slider events
+        function updateSliderValue(slider, valueElement, unit = '%') {
+            slider.addEventListener('input', () => {
+                valueElement.textContent = slider.value + unit;
+                applyFilters();
+            });
+        }
+
+        updateSliderValue(brightnessSlider, brightnessValue, '%');
+        updateSliderValue(contrastSlider, contrastValue, '%');
+        updateSliderValue(saturationSlider, saturationValue, '%');
+        updateSliderValue(blurSlider, blurValue, 'px');
+
+        // Apply filters function
+        function applyFilters() {
+            let filter = '';
+            
+            // Base filter based on selection
+            switch(currentFilter) {
+                case 'vintage':
+                    filter += 'sepia(50%) ';
+                    break;
+                case 'neon':
+                    filter += 'hue-rotate(90deg) saturate(200%) ';
+                    break;
+                case 'cyberpunk':
+                    filter += 'hue-rotate(270deg) saturate(150%) ';
+                    break;
+                case 'golden':
+                    filter += 'sepia(30%) hue-rotate(-30deg) saturate(120%) ';
+                    break;
+                case 'purple':
+                    filter += 'hue-rotate(270deg) saturate(130%) ';
+                    break;
+                case 'blue':
+                    filter += 'hue-rotate(180deg) saturate(120%) ';
+                    break;
+                case 'red':
+                    filter += 'hue-rotate(0deg) saturate(130%) ';
+                    break;
+                case 'green':
+                    filter += 'hue-rotate(120deg) saturate(140%) ';
+                    break;
+                case 'pink':
+                    filter += 'hue-rotate(300deg) saturate(150%) ';
+                    break;
+                case 'blackWhite':
+                    filter += 'grayscale(100%) ';
+                    break;
+                case 'sepia':
+                    filter += 'sepia(100%) ';
+                    break;
+                default:
+                    break;
+            }
+            
+            // Add adjustment filters
+            if (brightnessSlider.value !== '100') {
+                filter += `brightness(${brightnessSlider.value}%) `;
+            }
+            if (contrastSlider.value !== '100') {
+                filter += `contrast(${contrastSlider.value}%) `;
+            }
+            if (saturationSlider.value !== '100') {
+                filter += `saturate(${saturationSlider.value}%) `;
+            }
+            if (blurSlider.value !== '0') {
+                filter += `blur(${blurSlider.value}px) `;
+            }
+            
+            // Apply filter to image or video
+            if (!isVideo) {
+                preview.style.filter = filter;
+            } else {
+                videoPreview.style.filter = filter;
+            }
+        }
+
+        // Reset filters
+        function resetFilters() {
+            // Reset to normal filter
+            document.querySelectorAll('.filter-item').forEach(item => {
+                if (item.dataset.filter === 'normal') {
+                    item.classList.add('active');
+                } else {
+                    item.classList.remove('active');
+                }
+            });
+            currentFilter = 'normal';
+            
+            // Reset sliders
+            brightnessSlider.value = 100;
+            contrastSlider.value = 100;
+            saturationSlider.value = 100;
+            blurSlider.value = 0;
+            
+            brightnessValue.textContent = '100%';
+            contrastValue.textContent = '100%';
+            saturationValue.textContent = '100%';
+            blurValue.textContent = '0px';
+            
+            // Apply filters
+            applyFilters();
+        }
+
+        resetBtn.addEventListener('click', resetFilters);
+
+        // Download functionality
+        downloadBtn.addEventListener('click', () => {
+            alert('في الإصدار الكامل، سيتم تنزيل الصورة/الفيديو بعد التحرير!');
+        });
+
+        // Initial filter application
+        applyFilters();
+    </script>
+</body>
+</html>
